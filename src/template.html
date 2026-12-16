@@ -634,8 +634,8 @@ $('#majEtat').innerHTML=`<b>Site vérifié le ${esc(ld.toLocaleDateString('fr-FR
 if(!document.querySelector('#banUp')&&!document.querySelector('#majBan a[href^="http"]'))$('#majBan').innerHTML=last&&last.d>seen?`<div class="ban"><span><b>Nouvelle mise à jour du ${esc(pd(last.d).toLocaleDateString('fr-FR'))}</b><br>${last.l.map(esc).join('<br>')}${(last.f||[]).length?'<br>Fiches mises à jour : '+last.f.map(c=>`<a href="#fiches" data-go="${esc(c)}">${esc(c)}</a>`).join(', '):''}</span><button class="btn sm" id="banX" style="background:#fff;color:var(--red)">J’ai lu</button></div>`:'';
 $('#majCl').innerHTML=MCL.map((x,i)=>`<label class="${mc[i]?'done':''}"><input type="checkbox" data-mc="${i}" ${mc[i]?'checked':''}><span>${x}</span></label>`).join('')+`<p class="note">Sources : ${Object.entries(SRC).map(([k,u])=>`<a href="${u}">${k}</a>`).join(' · ')}</p>`;
 $('#irlMine').innerHTML=store.get('gl-irl',[]).map(([q,v])=>`<li>${esc(q)} : ${esc(String(v).replace('.',','))} (ajouté par toi)</li>`).join('')}
-const PAGE_V=MAJ_HIST[0]?MAJ_HIST[0].d:'2026-12-16';const SITE='https://noemieblazy-source.github.io/classeur-gestion-locative/';
-const onSite=location.hostname==='noemieblazy-source.github.io';
+const PAGE_V=MAJ_HIST[0]?MAJ_HIST[0].d:'2026-12-16';const SITE='https://foncimmo.github.io/classeur-gestion-locative/';
+const onSite=location.hostname==='foncimmo.github.io';
 (async()=>{try{const r=await fetch(SITE+'version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||typeof j.v!=='string'||!(j.v>PAGE_V))return;
 const what=Array.isArray(j.l)&&j.l.length?'<br>'+j.l.slice(0,4).map(esc).join('<br>'):'';
 $('#majBan').innerHTML=`<div class="ban"><span><b>Mise à jour disponible</b> (${esc(pd(j.v).toLocaleDateString('fr-FR'))})${what}</span>${onSite?`<button class="btn sm" id="banUp" style="background:#fff;color:var(--red)">Mettre à jour</button>`:`<a href="${SITE}" style="background:#fff;color:var(--red);border-radius:999px;padding:8px 14px;text-decoration:none">Ouvrir la version à jour</a>`}</div>`;
