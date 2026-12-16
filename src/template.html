@@ -329,11 +329,11 @@ footer{border-top:2px solid var(--ink);padding:18px 0 40px;font-size:14px;color:
 
 <section class="view" id="v-maj">
 <h2>Garder le classeur à jour</h2>
-<p class="lede">Le site est mis à jour automatiquement chaque mois (lois, IRL). Si une mise à jour n’est pas arrivée depuis plus de 45 jours, un bandeau te le signale sur l’accueil. Tu peux aussi ajouter tes propres corrections ici à tout moment.</p>
+<p class="lede">Le site est mis à jour automatiquement chaque mois (lois, IRL). Quand quelque chose change, un bandeau l’annonce sur l’accueil jusqu’à ce que tu cliques sur « J’ai lu ». Tu peux aussi ajouter tes propres corrections ici à tout moment.</p>
 <div class="panel" id="majEtat" style="margin-bottom:20px"></div>
 <div class="two" style="gap:24px;align-items:start">
 <div class="card"><h3>Ma vérification du mois</h3><div class="cl" style="display:block" id="majCl"></div>
-<button class="btn" id="majOk" style="margin-top:10px">J’ai fait ma vérification du mois</button></div>
+<button class="btn ghost" id="majOk" style="margin-top:10px">Tout décocher</button></div>
 <div class="card"><h3>Demander à Claude gratuit</h3><p class="note">Sur claude.ai (compte gratuit suffisant), colle cette consigne. Claude cherche les nouveautés du mois et te dit quelles fiches sont concernées.</p>
 <pre id="majPr" style="white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:12px;font:14px/1.5 'Libre Franklin',sans-serif"></pre><button class="btn" id="majCp">Copier la consigne</button></div>
 </div>
@@ -626,15 +626,23 @@ drawCas();
 const MCL=['Nouvel IRL publié par l’Insee (mi-janvier, avril, juillet, octobre) : l’ajouter plus bas','Actualités de service-public.fr, rubrique Logement','Actualités juridiques de l’ANIL','Décence et DPE : nouveau calendrier, nouveau calcul ?','Fiscalité des bailleurs (loi de finances en janvier) : micro-foncier, déficit, LMNP','Honoraires de location et mentions obligatoires des annonces','Notes des fiches concernées mises à jour'];
 const SRC={'service-public.fr':'https://www.service-public.fr/particuliers/actualites','ANIL':'https://www.anil.org/actualites/','Insee':'https://www.insee.fr/fr/statistiques/serie/001515333'};
 const mc=store.get('gl-majcl',{});
-const MAJ_SITE='2026-12-16';/* date de la dernière mise à jour du site par la veille */
-function drawMaj(){const st0=store.get('gl-maj',null);const last=st0&&st0>MAJ_SITE?st0:MAJ_SITE;const ld=pd(last);const age=ld?Math.round((today-ld)/864e5):null;
-$('#majEtat').innerHTML=ld?`<b>Dernière mise à jour : ${esc(ld.toLocaleDateString('fr-FR'))}</b>, il y a ${age} jour${age>1?'s':''}. ${age>31?'<span style="color:var(--red);font-weight:800">C’est le moment de vérifier.</span>':'Prochaine vers le '+esc(addM(ld,1).toLocaleDateString('fr-FR'))+'.'}`:'<b>Aucune vérification enregistrée sur cet ordinateur.</b> Contenu vérifié en décembre 2026.';
-$('#majBan').innerHTML=age>45?`<div class="ban"><span><b>Pas de mise à jour depuis ${age} jours</b><br>La veille automatique a peut-être sauté un mois : 15 minutes de vérification suffisent.</span><span><a href="#maj">Vérifier</a> · <button class="btn sm" id="banX" style="background:#fff;color:var(--red)">Masquer</button></span></div>`:'';
-const bx=$('#banX');if(bx)bx.addEventListener('click',()=>{store.set('gl-maj',iso(today));drawMaj()});
+/* JOURNAL DES MISES À JOUR : la veille ajoute une entrée en tête à chaque changement (d = date AAAA-MM-JJ, l = liste des changements, f = codes de fiches touchées) */
+const MAJ_HIST=[];
+const MAJ_SITE='2026-12-16';/* date de la dernière vérification par la veille */
+function drawMaj(){const ld=pd(MAJ_SITE);const seen=store.get('gl-vu','');const last=MAJ_HIST[0];
+$('#majEtat').innerHTML=`<b>Site vérifié le ${esc(ld.toLocaleDateString('fr-FR'))}</b> par la veille mensuelle. ${last?'Dernier changement : '+esc(pd(last.d).toLocaleDateString('fr-FR'))+'.':'Aucun changement depuis la mise en ligne.'}`+(MAJ_HIST.length?'<ul style="margin-top:8px">'+MAJ_HIST.map(h=>`<li><b>${esc(pd(h.d).toLocaleDateString('fr-FR'))}</b> : ${h.l.map(esc).join(' ; ')}</li>`).join('')+'</ul>':'');
+if(!document.querySelector('#banUp')&&!document.querySelector('#majBan a[href^="http"]'))$('#majBan').innerHTML=last&&last.d>seen?`<div class="ban"><span><b>Nouvelle mise à jour du ${esc(pd(last.d).toLocaleDateString('fr-FR'))}</b><br>${last.l.map(esc).join('<br>')}${(last.f||[]).length?'<br>Fiches mises à jour : '+last.f.map(c=>`<a href="#fiches" data-go="${esc(c)}">${esc(c)}</a>`).join(', '):''}</span><button class="btn sm" id="banX" style="background:#fff;color:var(--red)">J’ai lu</button></div>`:'';
 $('#majCl').innerHTML=MCL.map((x,i)=>`<label class="${mc[i]?'done':''}"><input type="checkbox" data-mc="${i}" ${mc[i]?'checked':''}><span>${x}</span></label>`).join('')+`<p class="note">Sources : ${Object.entries(SRC).map(([k,u])=>`<a href="${u}">${k}</a>`).join(' · ')}</p>`;
 $('#irlMine').innerHTML=store.get('gl-irl',[]).map(([q,v])=>`<li>${esc(q)} : ${esc(String(v).replace('.',','))} (ajouté par toi)</li>`).join('')}
+const PAGE_V=MAJ_HIST[0]?MAJ_HIST[0].d:'2026-12-16';const SITE='https://noemieblazy-source.github.io/classeur-gestion-locative/';
+const onSite=location.hostname==='noemieblazy-source.github.io';
+(async()=>{try{const r=await fetch(SITE+'version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||typeof j.v!=='string'||!(j.v>PAGE_V))return;
+const what=Array.isArray(j.l)&&j.l.length?'<br>'+j.l.slice(0,4).map(esc).join('<br>'):'';
+$('#majBan').innerHTML=`<div class="ban"><span><b>Mise à jour disponible</b> (${esc(pd(j.v).toLocaleDateString('fr-FR'))})${what}</span>${onSite?`<button class="btn sm" id="banUp" style="background:#fff;color:var(--red)">Mettre à jour</button>`:`<a href="${SITE}" style="background:#fff;color:var(--red);border-radius:999px;padding:8px 14px;text-decoration:none">Ouvrir la version à jour</a>`}</div>`;
+const u=$('#banUp');if(u)u.addEventListener('click',()=>{location.replace(location.pathname+'?v='+encodeURIComponent(j.v)+location.hash)})}catch(err){}})();
+$('#majBan').addEventListener('click',e=>{if(e.target.id==='banX'){store.set('gl-vu',MAJ_HIST[0].d);drawMaj()}const g=e.target.dataset.go;if(g){$('#fq').value=g;drawF();setTimeout(()=>{const d=document.getElementById('fi-'+g);if(d){d.open=true;d.scrollIntoView&&d.scrollIntoView()}},50)}});
 $('#majCl').addEventListener('change',e=>{const i=e.target.dataset.mc;if(i===undefined)return;if(e.target.checked)mc[i]=1;else delete mc[i];store.set('gl-majcl',mc);drawMaj()});
-$('#majOk').addEventListener('click',()=>{store.set('gl-maj',iso(today));for(const k in mc)delete mc[k];store.set('gl-majcl',mc);drawMaj()});
+$('#majOk').addEventListener('click',()=>{for(const k in mc)delete mc[k];store.set('gl-majcl',mc);drawMaj()});
 const MPR=`Je suis gestionnaire locative en France et je tiens un classeur d'aide-mémoire. Cherche sur le web les changements du dernier mois qui touchent la gestion locative d'habitation : loi du 6 juillet 1989, décence et DPE, révision des loyers et IRL, charges récupérables, dépôt de garantie et préavis, impayés et expulsion, assurances (habitation, PNO, IRSI), fiscalité des bailleurs (micro-foncier, déficit foncier, LMNP), encadrement des loyers, honoraires de location et mentions obligatoires des annonces.
 
 Pour chaque changement, donne : ce qui change, la date d'application, la source officielle (service-public.fr, Légifrance, ANIL, Insee, impots.gouv.fr) et la fiche de mon classeur concernée parmi : J01 à J15 (juridique), A01 à A09 (assurances), F01 à F09 (fiscalité), C01 à C08 (charges), I01 à I10 (impayés), T01 à T06 (travaux), P01 à P06 (copropriété), O01 à O05 (organisation).
@@ -646,7 +654,7 @@ $('#irlF').addEventListener('submit',e=>{e.preventDefault();const q=$('#irlQ').v
 function drawNotes(){const l=F.filter(f=>(notes[f.c]||[]).length);$('#noteList').innerHTML=l.length?l.map(f=>`<div class="fnote"><b>${f.c} · ${esc(f.t)}</b>${notes[f.c].map((n,j)=>`<br>${esc(n.d)} : ${esc(n.t)} <button class="btn ghost sm" data-nd="${f.c}|${j}">Supprimer</button>`).join('')}</div>`).join(''):'<p class="note">Aucune note pour l’instant.</p>'}
 $('#noteList').addEventListener('click',e=>{const d=e.target.dataset.nd;if(!d)return;const [c,j]=d.split('|');notes[c].splice(+j,1);if(!notes[c].length)delete notes[c];store.set('gl-notes',notes);drawNotes();drawF()});
 drawMaj();drawNotes();
-const KEYS=['gl-notes','gl-irl','gl-suivi','gl-cas','gl-lu','gl-cl','gl-maj'];
+const KEYS=['gl-notes','gl-irl','gl-suivi','gl-cas','gl-lu','gl-cl','gl-vu'];
 $('#expB').addEventListener('click',e=>{const o={classeur:'gestion-locative',date:iso(today)};KEYS.forEach(k=>o[k]=store.get(k,null));cpy(e.target,JSON.stringify(o),'Copier ma sauvegarde')});
 $('#impB').addEventListener('click',()=>{let o;try{o=JSON.parse($('#impT').value.trim())}catch(err){$('#impMsg').textContent='Ce texte n’est pas une sauvegarde du classeur.';return}if(!o||o.classeur!=='gestion-locative'){$('#impMsg').textContent='Ce texte n’est pas une sauvegarde du classeur.';return}
 if($('#impMode').value==='all'){KEYS.forEach(k=>{if(o[k]!==null&&o[k]!==undefined)store.set(k,o[k])})}else{const n=store.get('gl-notes',{});for(const c in (o['gl-notes']||{})){const mine=n[c]||[];(o['gl-notes'][c]||[]).forEach(x=>{if(!mine.some(y=>y.t===x.t))mine.push(x)});n[c]=mine}store.set('gl-notes',n);const ir=store.get('gl-irl',[]);(o['gl-irl']||[]).forEach(x=>{if(!ir.some(y=>y[0]===x[0]))ir.push(x)});store.set('gl-irl',ir)}
