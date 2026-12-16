@@ -329,7 +329,7 @@ footer{border-top:2px solid var(--ink);padding:18px 0 40px;font-size:14px;color:
 
 <section class="view" id="v-maj">
 <h2>Garder le classeur à jour</h2>
-<p class="lede">Les lois changent : une fois par mois, prends 15 minutes pour vérifier. Le classeur te le rappelle tout seul sur la page d’accueil quand la dernière vérification date de plus d’un mois.</p>
+<p class="lede">Le site est mis à jour automatiquement chaque mois (lois, IRL). Si une mise à jour n’est pas arrivée depuis plus de 45 jours, un bandeau te le signale sur l’accueil. Tu peux aussi ajouter tes propres corrections ici à tout moment.</p>
 <div class="panel" id="majEtat" style="margin-bottom:20px"></div>
 <div class="two" style="gap:24px;align-items:start">
 <div class="card"><h3>Ma vérification du mois</h3><div class="cl" style="display:block" id="majCl"></div>
@@ -626,9 +626,11 @@ drawCas();
 const MCL=['Nouvel IRL publié par l’Insee (mi-janvier, avril, juillet, octobre) : l’ajouter plus bas','Actualités de service-public.fr, rubrique Logement','Actualités juridiques de l’ANIL','Décence et DPE : nouveau calendrier, nouveau calcul ?','Fiscalité des bailleurs (loi de finances en janvier) : micro-foncier, déficit, LMNP','Honoraires de location et mentions obligatoires des annonces','Notes des fiches concernées mises à jour'];
 const SRC={'service-public.fr':'https://www.service-public.fr/particuliers/actualites','ANIL':'https://www.anil.org/actualites/','Insee':'https://www.insee.fr/fr/statistiques/serie/001515333'};
 const mc=store.get('gl-majcl',{});
-function drawMaj(){const last=store.get('gl-maj',null);const ld=last?pd(last):null;const age=ld?Math.round((today-ld)/864e5):null;
-$('#majEtat').innerHTML=ld?`<b>Dernière vérification : ${esc(ld.toLocaleDateString('fr-FR'))}</b>, il y a ${age} jour${age>1?'s':''}. ${age>31?'<span style="color:var(--red);font-weight:800">C’est le moment de vérifier.</span>':'Prochaine vers le '+esc(addM(ld,1).toLocaleDateString('fr-FR'))+'.'}`:'<b>Aucune vérification enregistrée sur cet ordinateur.</b> Contenu vérifié en décembre 2026.';
-$('#majBan').innerHTML=(!ld||age>31)?`<div class="ban"><span><b>Vérification du mois à faire</b><br>${ld?'Dernière il y a '+age+' jours.':'Les lois bougent : 15 minutes par mois suffisent.'}</span><a href="#maj">Vérifier maintenant</a></div>`:'';
+const MAJ_SITE='2026-12-16';/* date de la dernière mise à jour du site par la veille */
+function drawMaj(){const st0=store.get('gl-maj',null);const last=st0&&st0>MAJ_SITE?st0:MAJ_SITE;const ld=pd(last);const age=ld?Math.round((today-ld)/864e5):null;
+$('#majEtat').innerHTML=ld?`<b>Dernière mise à jour : ${esc(ld.toLocaleDateString('fr-FR'))}</b>, il y a ${age} jour${age>1?'s':''}. ${age>31?'<span style="color:var(--red);font-weight:800">C’est le moment de vérifier.</span>':'Prochaine vers le '+esc(addM(ld,1).toLocaleDateString('fr-FR'))+'.'}`:'<b>Aucune vérification enregistrée sur cet ordinateur.</b> Contenu vérifié en décembre 2026.';
+$('#majBan').innerHTML=age>45?`<div class="ban"><span><b>Pas de mise à jour depuis ${age} jours</b><br>La veille automatique a peut-être sauté un mois : 15 minutes de vérification suffisent.</span><span><a href="#maj">Vérifier</a> · <button class="btn sm" id="banX" style="background:#fff;color:var(--red)">Masquer</button></span></div>`:'';
+const bx=$('#banX');if(bx)bx.addEventListener('click',()=>{store.set('gl-maj',iso(today));drawMaj()});
 $('#majCl').innerHTML=MCL.map((x,i)=>`<label class="${mc[i]?'done':''}"><input type="checkbox" data-mc="${i}" ${mc[i]?'checked':''}><span>${x}</span></label>`).join('')+`<p class="note">Sources : ${Object.entries(SRC).map(([k,u])=>`<a href="${u}">${k}</a>`).join(' · ')}</p>`;
 $('#irlMine').innerHTML=store.get('gl-irl',[]).map(([q,v])=>`<li>${esc(q)} : ${esc(String(v).replace('.',','))} (ajouté par toi)</li>`).join('')}
 $('#majCl').addEventListener('change',e=>{const i=e.target.dataset.mc;if(i===undefined)return;if(e.target.checked)mc[i]=1;else delete mc[i];store.set('gl-majcl',mc);drawMaj()});
